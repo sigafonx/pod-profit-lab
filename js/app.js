@@ -33,6 +33,14 @@ const pointsFormatter = new Intl.NumberFormat('ru-RU', {
   maximumFractionDigits: 1,
 });
 
+const netProfitFormatter = new Intl.NumberFormat('ru-RU', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+});
+
 const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
   month: 'long',
@@ -58,9 +66,9 @@ function formatDate(isoString) {
 }
 
 function profitState(netProfit) {
-  if (netProfit > 0) return { className: 'positive', label: 'Прибыль' };
-  if (netProfit < 0) return { className: 'negative', label: 'Убыток' };
-  return { className: 'neutral', label: 'Без прибыли' };
+  if (netProfit > 0) return 'positive';
+  if (netProfit < 0) return 'negative';
+  return 'neutral';
 }
 
 const form = document.getElementById('calculator-form');
@@ -162,8 +170,9 @@ function renderResult(scenario, result) {
 
   const state = profitState(result.netProfit);
   const netProfitEl = document.getElementById(`${scenario}-out-netProfit`);
-  netProfitEl.textContent = `${state.label}: ${formatCurrency(result.netProfit)}`;
-  netProfitEl.className = `result-value ${state.className}`;
+  netProfitEl.textContent =
+    state === 'neutral' ? `В ноль: ${formatCurrency(result.netProfit)}` : netProfitFormatter.format(result.netProfit);
+  netProfitEl.className = `result-value ${state}`;
 
   const breakEvenEl = document.getElementById(`${scenario}-out-breakEven`);
   if (result.breakEvenStatus === 'available') {
@@ -220,7 +229,7 @@ function recalcAndRender({ focusOnError = false } = {}) {
   if (hasErrors) {
     const messages = buildErrorMessages({ a: scenarioAValidation.errors, b: scenarioBValidation.errors });
     renderErrorSummary(messages, { focus: focusOnError });
-    clearResults('Заполните форму корректно, чтобы увидеть расчёт.');
+    clearResults('Исправьте ошибки в форме, чтобы увидеть расчёт.');
     return;
   }
 
@@ -242,13 +251,16 @@ function recalcAndRender({ focusOnError = false } = {}) {
 
 // --- Saved comparisons (localStorage persistence) ---
 
+const STORAGE_UNAVAILABLE_MESSAGE =
+  'Этот браузер не может сохранять данные на этом устройстве или в текущем режиме (например, в режиме приватного просмотра). Сохранение сравнений недоступно.';
+
 const STORAGE_ERROR_MESSAGES = {
-  unavailable: 'Локальное хранилище недоступно в этом браузере.',
+  unavailable: STORAGE_UNAVAILABLE_MESSAGE,
   corrupted: 'Сохранённые сравнения повреждены и не могут быть прочитаны. Данные не были удалены.',
   unsupported_version: 'Формат сохранённых сравнений не поддерживается этой версией приложения.',
   write_failed: 'Не удалось сохранить изменения. Попробуйте ещё раз.',
-  quota_exceeded: 'Не удалось сохранить сравнение: в локальном хранилище браузера закончилось место.',
-  invalid_name: `Введите название сравнения (не более ${MAX_NAME_LENGTH} символов).`,
+  quota_exceeded: 'Не удалось сохранить сравнение: в браузере закончилось место для хранения данных.',
+  invalid_name: `Введите название сравнения — от 1 до ${MAX_NAME_LENGTH} символов.`,
   invalid_record: 'Форма содержит некорректные значения — сравнение не сохранено.',
   limit_reached: `Достигнут лимит сохранённых сравнений (${MAX_RECORDS}). Удалите одно из существующих, чтобы сохранить новое.`,
   not_found: 'Сохранённое сравнение не найдено — возможно, оно уже было удалено.',
@@ -293,7 +305,7 @@ function buildSummaryText(record) {
     const resultA = calculateScenario(scenarioAValidation.values);
     const resultB = calculateScenario(scenarioBValidation.values);
 
-    return `A: ${formatCurrency(resultA.finalPrice)}, прибыль ${formatCurrency(resultA.netProfit)} · B: ${formatCurrency(resultB.finalPrice)}, прибыль ${formatCurrency(resultB.netProfit)}`;
+    return `${SCENARIO_LABELS.a}: ${formatCurrency(resultA.finalPrice)}, прибыль ${formatCurrency(resultA.netProfit)} · ${SCENARIO_LABELS.b}: ${formatCurrency(resultB.finalPrice)}, прибыль ${formatCurrency(resultB.netProfit)}`;
   } catch {
     return 'Не удалось вычислить сохранённые значения.';
   }
@@ -382,7 +394,7 @@ function renderSavedComparisons() {
 
 function saveCurrentComparison() {
   if (!scenarioStore) {
-    setSavedStatus(STORAGE_ERROR_MESSAGES.unavailable, 'error');
+    setSavedStatus(STORAGE_UNAVAILABLE_MESSAGE, 'error');
     return;
   }
 
@@ -395,7 +407,7 @@ function saveCurrentComparison() {
   }
 
   if (trimmedName.length > MAX_NAME_LENGTH) {
-    setSavedStatus(`Название не должно превышать ${MAX_NAME_LENGTH} символов.`, 'error');
+    setSavedStatus(`Название сравнения не должно превышать ${MAX_NAME_LENGTH} символов.`, 'error');
     comparisonNameInput.focus();
     return;
   }
@@ -481,10 +493,7 @@ comparisonNameInput.maxLength = MAX_NAME_LENGTH;
 
 if (!scenarioStore) {
   saveComparisonBtn.disabled = true;
-  setSavedStatus(
-    'Локальное хранилище недоступно в этом браузере. Сохранение сравнений отключено, но калькулятор продолжает работать.',
-    'warning'
-  );
+  setSavedStatus(`${STORAGE_UNAVAILABLE_MESSAGE} Калькулятор продолжает работать в обычном режиме.`, 'warning');
 }
 
 attachListeners();
