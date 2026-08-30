@@ -39,7 +39,7 @@ All user-facing UI text is Russian. Code identifiers, comments, commit messages,
 ## Testing
 
 - Use Node's built-in `node:test` + `node:assert/strict` runner only. No external testing dependencies (no Vitest/Jest/etc.).
-- Run with `node --test tests/`.
+- Run with `npm test` (currently runs `node --test "tests/**/*.test.js"` — verified cross-platform test discovery).
 - The application must be launched through a local HTTP server for manual/browser testing — never open it via `file://`, since the project uses JavaScript ES modules, which most browsers block under the `file://` origin.
 
 ## Required workflow

@@ -80,7 +80,7 @@ Required edge cases: `percentSum ≥ 100%` (explicit "unreachable" state, not `I
 
 ## 3. Testing strategy
 
-- Unit tests for calculation logic via `node --test tests/` (built-in runner, `node:assert/strict`). Cases: baseline calculation, 0%/100% discount, zero product cost, `percentSum ≥ 100%`, a realistic CC1717 scenario, two-scenario comparison, cent rounding.
+- Unit tests for calculation logic via `npm test` (currently runs `node --test "tests/**/*.test.js"`; built-in runner, `node:assert/strict`). Cases: baseline calculation, 0%/100% discount, zero product cost, `percentSum ≥ 100%`, a realistic CC1717 scenario, two-scenario comparison, cent rounding.
 - Manual/visual UI verification (Stage 7, via Playwright MCP): form interaction, keyboard navigation, focus states, no horizontal overflow at 320px, validation messages, scenario save/restore/delete.
 - The app is always tested through a local HTTP server, never `file://`.
 
@@ -107,7 +107,7 @@ Required edge cases: `percentSum ≥ 100%` (explicit "unreachable" state, not `I
 
 ### Stage 2 — Calculation model and unit tests
 **Files:** `js/calculations.js`, `tests/calculations.test.js`, `package.json`
-**Verification commands:** `node --test tests/`
+**Verification commands:** `npm test` (currently runs `node --test "tests/**/*.test.js"`)
 **Manual checks:** hand-verify 1–2 scenarios against the formulas in this document
 **Commit message:** `feat: add pure profitability calculation logic with unit tests`
 
@@ -132,7 +132,7 @@ Required edge cases: `percentSum ≥ 100%` (explicit "unreachable" state, not `I
 
 ### Stage 6 — `calculation-auditor` subagent
 **Files:** `.claude/agents/calculation-auditor.md`
-**Verification commands:** invoke the subagent against `js/calculations.js`; re-run `node --test tests/` after any resulting fix
+**Verification commands:** invoke the subagent against `js/calculations.js`; re-run `npm test` after any resulting fix
 **Manual checks:** cross-check each finding against the formulas in Section 2
 **Commit message:** `test: run calculation-auditor subagent, address findings`
 **Screenshot:** `evidence/03-subagent-audit.png`
