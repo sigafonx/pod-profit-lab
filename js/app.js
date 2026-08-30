@@ -1,5 +1,6 @@
 import { calculateScenario, compareScenarios } from './calculations.js';
 import { ALL_FIELDS, validateScenario, getBreakEvenMessage } from './validation.js';
+import { createScenarioStore, ScenarioStorageError, MAX_RECORDS, MAX_NAME_LENGTH } from './scenarios.js';
 
 const SCENARIOS = ['a', 'b'];
 const SCENARIO_LABELS = { a: 'Сценарий A', b: 'Сценарий B' };
@@ -32,6 +33,14 @@ const pointsFormatter = new Intl.NumberFormat('ru-RU', {
   maximumFractionDigits: 1,
 });
 
+const dateFormatter = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 function formatCurrency(value) {
   return currencyFormatter.format(value);
 }
@@ -42,6 +51,10 @@ function formatPercent(value) {
 
 function formatPoints(value) {
   return `${pointsFormatter.format(value)} п.п.`;
+}
+
+function formatDate(isoString) {
+  return dateFormatter.format(new Date(isoString));
 }
 
 function profitState(netProfit) {
@@ -55,6 +68,12 @@ const resetBtn = document.getElementById('reset-btn');
 const errorSummary = document.getElementById('form-error-summary');
 const errorSummaryList = document.getElementById('form-error-list');
 const comparisonSummary = document.getElementById('comparison-summary');
+
+const comparisonNameInput = document.getElementById('comparison-name');
+const saveComparisonBtn = document.getElementById('save-comparison-btn');
+const savedStatusEl = document.getElementById('saved-comparisons-status');
+const savedListEl = document.getElementById('saved-comparisons-list');
+const savedEmptyEl = document.getElementById('saved-comparisons-empty');
 
 function fieldInput(scenario, field) {
   return document.getElementById(`${scenario}-${field}`);
@@ -75,6 +94,12 @@ function collectRawValues(scenario) {
     raw[field] = fieldInput(scenario, field).value;
   }
   return raw;
+}
+
+function applyRawValues(scenario, values) {
+  for (const field of ALL_FIELDS) {
+    fieldInput(scenario, field).value = values[field];
+  }
 }
 
 function renderFieldErrors(scenario, errors) {
@@ -215,6 +240,223 @@ function recalcAndRender({ focusOnError = false } = {}) {
   }
 }
 
+// --- Saved comparisons (localStorage persistence) ---
+
+const STORAGE_ERROR_MESSAGES = {
+  unavailable: 'Локальное хранилище недоступно в этом браузере.',
+  corrupted: 'Сохранённые сравнения повреждены и не могут быть прочитаны. Данные не были удалены.',
+  unsupported_version: 'Формат сохранённых сравнений не поддерживается этой версией приложения.',
+  write_failed: 'Не удалось сохранить изменения. Попробуйте ещё раз.',
+  quota_exceeded: 'Не удалось сохранить сравнение: в локальном хранилище браузера закончилось место.',
+  invalid_name: `Введите название сравнения (не более ${MAX_NAME_LENGTH} символов).`,
+  invalid_record: 'Форма содержит некорректные значения — сравнение не сохранено.',
+  limit_reached: `Достигнут лимит сохранённых сравнений (${MAX_RECORDS}). Удалите одно из существующих, чтобы сохранить новое.`,
+  not_found: 'Сохранённое сравнение не найдено — возможно, оно уже было удалено.',
+};
+
+function translateStorageError(err) {
+  if (err instanceof ScenarioStorageError && STORAGE_ERROR_MESSAGES[err.code]) {
+    return STORAGE_ERROR_MESSAGES[err.code];
+  }
+  return 'Произошла непредвиденная ошибка при работе с сохранёнными сравнениями.';
+}
+
+function getLocalStorage() {
+  try {
+    const storage = window.localStorage;
+    const probeKey = '__pod_profit_lab_probe__';
+    storage.setItem(probeKey, '1');
+    storage.removeItem(probeKey);
+    return storage;
+  } catch {
+    return null;
+  }
+}
+
+const storage = getLocalStorage();
+const scenarioStore = storage ? createScenarioStore(storage) : null;
+
+function setSavedStatus(message, kind = 'info') {
+  savedStatusEl.textContent = message;
+  savedStatusEl.className = `status-message status-${kind}`;
+}
+
+function buildSummaryText(record) {
+  try {
+    const scenarioAValidation = validateScenario(record.scenarioA);
+    const scenarioBValidation = validateScenario(record.scenarioB);
+
+    if (!scenarioAValidation.isValid || !scenarioBValidation.isValid) {
+      return 'Не удалось вычислить сохранённые значения.';
+    }
+
+    const resultA = calculateScenario(scenarioAValidation.values);
+    const resultB = calculateScenario(scenarioBValidation.values);
+
+    return `A: ${formatCurrency(resultA.finalPrice)}, прибыль ${formatCurrency(resultA.netProfit)} · B: ${formatCurrency(resultB.finalPrice)}, прибыль ${formatCurrency(resultB.netProfit)}`;
+  } catch {
+    return 'Не удалось вычислить сохранённые значения.';
+  }
+}
+
+function buildSavedCard(record) {
+  const li = document.createElement('li');
+  li.className = 'saved-comparison-card';
+
+  const header = document.createElement('div');
+  header.className = 'saved-comparison-header';
+
+  const heading = document.createElement('h3');
+  heading.textContent = record.name;
+  header.appendChild(heading);
+
+  const dateEl = document.createElement('p');
+  dateEl.className = 'saved-comparison-date';
+  dateEl.textContent = `Сохранено: ${formatDate(record.createdAt)}`;
+  header.appendChild(dateEl);
+
+  li.appendChild(header);
+
+  const summaryEl = document.createElement('p');
+  summaryEl.className = 'saved-comparison-summary';
+  summaryEl.textContent = buildSummaryText(record);
+  li.appendChild(summaryEl);
+
+  const actions = document.createElement('div');
+  actions.className = 'saved-comparison-actions';
+
+  const restoreBtn = document.createElement('button');
+  restoreBtn.type = 'button';
+  restoreBtn.className = 'btn btn-secondary';
+  restoreBtn.textContent = 'Восстановить';
+  restoreBtn.setAttribute('aria-label', `Восстановить сравнение «${record.name}»`);
+  restoreBtn.addEventListener('click', () => restoreRecord(record.id));
+  actions.appendChild(restoreBtn);
+
+  const deleteBtn = document.createElement('button');
+  deleteBtn.type = 'button';
+  deleteBtn.className = 'btn btn-danger';
+  deleteBtn.textContent = 'Удалить';
+  deleteBtn.setAttribute('aria-label', `Удалить сравнение «${record.name}»`);
+  deleteBtn.addEventListener('click', () => deleteRecord(record.id, record.name));
+  actions.appendChild(deleteBtn);
+
+  li.appendChild(actions);
+
+  return li;
+}
+
+function renderSavedComparisons() {
+  if (!scenarioStore) {
+    savedListEl.hidden = true;
+    savedListEl.innerHTML = '';
+    savedEmptyEl.hidden = true;
+    return;
+  }
+
+  let records;
+  try {
+    records = scenarioStore.list();
+  } catch (err) {
+    savedListEl.hidden = true;
+    savedListEl.innerHTML = '';
+    savedEmptyEl.hidden = true;
+    setSavedStatus(translateStorageError(err), 'error');
+    return;
+  }
+
+  if (records.length === 0) {
+    savedListEl.hidden = true;
+    savedListEl.innerHTML = '';
+    savedEmptyEl.hidden = false;
+    return;
+  }
+
+  savedEmptyEl.hidden = true;
+  savedListEl.innerHTML = '';
+  for (const record of records) {
+    savedListEl.appendChild(buildSavedCard(record));
+  }
+  savedListEl.hidden = false;
+}
+
+function saveCurrentComparison() {
+  if (!scenarioStore) {
+    setSavedStatus(STORAGE_ERROR_MESSAGES.unavailable, 'error');
+    return;
+  }
+
+  const trimmedName = comparisonNameInput.value.trim();
+
+  if (trimmedName === '') {
+    setSavedStatus('Введите название сравнения.', 'error');
+    comparisonNameInput.focus();
+    return;
+  }
+
+  if (trimmedName.length > MAX_NAME_LENGTH) {
+    setSavedStatus(`Название не должно превышать ${MAX_NAME_LENGTH} символов.`, 'error');
+    comparisonNameInput.focus();
+    return;
+  }
+
+  const scenarioAValidation = validateScenario(collectRawValues('a'));
+  const scenarioBValidation = validateScenario(collectRawValues('b'));
+
+  if (!scenarioAValidation.isValid || !scenarioBValidation.isValid) {
+    setSavedStatus('Нельзя сохранить сравнение: сначала исправьте ошибки в форме.', 'error');
+    recalcAndRender({ focusOnError: true });
+    return;
+  }
+
+  try {
+    const saved = scenarioStore.save({
+      name: trimmedName,
+      scenarioA: collectRawValues('a'),
+      scenarioB: collectRawValues('b'),
+    });
+    comparisonNameInput.value = '';
+    setSavedStatus(`Сравнение «${saved.name}» сохранено.`, 'success');
+    renderSavedComparisons();
+  } catch (err) {
+    setSavedStatus(translateStorageError(err), 'error');
+  }
+}
+
+function restoreRecord(id) {
+  if (!scenarioStore) return;
+
+  let record;
+  try {
+    record = scenarioStore.getById(id);
+  } catch (err) {
+    setSavedStatus(translateStorageError(err), 'error');
+    return;
+  }
+
+  applyRawValues('a', record.scenarioA);
+  applyRawValues('b', record.scenarioB);
+  recalcAndRender({ focusOnError: false });
+
+  setSavedStatus(`Сравнение «${record.name}» восстановлено.`, 'success');
+  savedStatusEl.focus();
+}
+
+function deleteRecord(id, name) {
+  if (!scenarioStore) return;
+
+  const confirmed = window.confirm(`Удалить сохранённое сравнение «${name}»? Это действие нельзя отменить.`);
+  if (!confirmed) return;
+
+  try {
+    scenarioStore.remove(id);
+    setSavedStatus(`Сравнение «${name}» удалено.`, 'success');
+    renderSavedComparisons();
+  } catch (err) {
+    setSavedStatus(translateStorageError(err), 'error');
+  }
+}
+
 function attachListeners() {
   for (const scenario of SCENARIOS) {
     for (const field of ALL_FIELDS) {
@@ -231,7 +473,20 @@ function attachListeners() {
     form.reset();
     recalcAndRender({ focusOnError: false });
   });
+
+  saveComparisonBtn.addEventListener('click', saveCurrentComparison);
+}
+
+comparisonNameInput.maxLength = MAX_NAME_LENGTH;
+
+if (!scenarioStore) {
+  saveComparisonBtn.disabled = true;
+  setSavedStatus(
+    'Локальное хранилище недоступно в этом браузере. Сохранение сравнений отключено, но калькулятор продолжает работать.',
+    'warning'
+  );
 }
 
 attachListeners();
 recalcAndRender({ focusOnError: false });
+renderSavedComparisons();

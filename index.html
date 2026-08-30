@@ -238,6 +238,24 @@
       <p id="comparison-summary" aria-live="polite">—</p>
     </section>
   </section>
+
+  <section class="saved-comparisons" aria-labelledby="saved-comparisons-heading">
+    <h2 id="saved-comparisons-heading">Сохранённые сравнения</h2>
+
+    <div class="save-comparison-form">
+      <div class="field">
+        <label for="comparison-name">Название сравнения</label>
+        <input type="text" id="comparison-name" name="comparison-name" autocomplete="off" aria-describedby="saved-comparisons-status">
+      </div>
+      <button type="button" id="save-comparison-btn" class="btn btn-primary">Сохранить сравнение</button>
+    </div>
+
+    <p id="saved-comparisons-status" class="status-message" role="status" aria-live="polite" tabindex="-1"></p>
+
+    <p id="saved-comparisons-empty" class="empty-state">Пока нет сохранённых сравнений. Заполните форму выше и нажмите «Сохранить сравнение».</p>
+
+    <ul id="saved-comparisons-list" class="saved-comparisons-list" hidden></ul>
+  </section>
 </main>
 
 <footer class="site-footer">
