@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POD Profit Lab — калькулятор прибыльности Etsy POD</title>
+<meta name="description" content="Оценка прибыльности товаров Etsy print-on-demand на бланках Comfort Colors 1717: выручка, комиссии, чистая прибыль и точка безубыточности.">
+<link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Перейти к основному содержимому</a>
+
+<header class="site-header">
+  <h1>POD Profit Lab</h1>
+  <p class="tagline">Калькулятор прибыльности Etsy print-on-demand для товаров на бланках Comfort Colors 1717</p>
+</header>
+
+<div class="disclaimer" role="note" aria-label="Важное уведомление">
+  <p>
+    Все расчёты на этой странице являются оценочными. Значения комиссий и сборов, указанные по умолчанию,
+    приведены для примера и <strong>могут не соответствовать текущим тарифам площадки и платёжной системы</strong>.
+    Перед принятием решений о цене обязательно проверьте актуальные значения самостоятельно.
+  </p>
+</div>
+
+<main id="main">
+  <form id="calculator-form" novalidate>
+    <div class="scenarios-grid">
+
+      <fieldset class="scenario">
+        <legend>Сценарий A</legend>
+        <div class="field-grid">
+
+          <div class="field">
+            <label for="a-listingPrice">Цена листинга ($)</label>
+            <input type="number" id="a-listingPrice" name="a-listingPrice" step="0.01" inputmode="decimal" autocomplete="off" value="28.00" aria-describedby="a-listingPrice-hint a-listingPrice-error">
+            <p class="field-hint" id="a-listingPrice-hint">Цена товара до применения скидки.</p>
+            <p class="field-error" id="a-listingPrice-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-discountPercent">Скидка (%)</label>
+            <input type="number" id="a-discountPercent" name="a-discountPercent" step="0.1" inputmode="decimal" autocomplete="off" value="0" aria-describedby="a-discountPercent-hint a-discountPercent-error">
+            <p class="field-hint" id="a-discountPercent-hint">Процент скидки от цены листинга, если она применяется.</p>
+            <p class="field-error" id="a-discountPercent-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-productCost">Себестоимость товара ($)</label>
+            <input type="number" id="a-productCost" name="a-productCost" step="0.01" inputmode="decimal" autocomplete="off" value="9.50" aria-describedby="a-productCost-hint a-productCost-error">
+            <p class="field-hint" id="a-productCost-hint">Стоимость бланка (например, Comfort Colors 1717) и печати.</p>
+            <p class="field-error" id="a-productCost-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-sellerShipping">Доставка за счёт продавца ($)</label>
+            <input type="number" id="a-sellerShipping" name="a-sellerShipping" step="0.01" inputmode="decimal" autocomplete="off" value="0.00" aria-describedby="a-sellerShipping-hint a-sellerShipping-error">
+            <p class="field-hint" id="a-sellerShipping-hint">Сумма, которую продавец платит за пересылку товара.</p>
+            <p class="field-error" id="a-sellerShipping-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-buyerShipping">Доставка за счёт покупателя ($)</label>
+            <input type="number" id="a-buyerShipping" name="a-buyerShipping" step="0.01" inputmode="decimal" autocomplete="off" value="4.50" aria-describedby="a-buyerShipping-hint a-buyerShipping-error">
+            <p class="field-hint" id="a-buyerShipping-hint">Сумма, которую покупатель платит за доставку отдельно от цены товара.</p>
+            <p class="field-error" id="a-buyerShipping-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-listingFee">Плата за листинг ($)</label>
+            <input type="number" id="a-listingFee" name="a-listingFee" step="0.01" inputmode="decimal" autocomplete="off" value="0.20" aria-describedby="a-listingFee-hint a-listingFee-error">
+            <p class="field-hint" id="a-listingFee-hint">Фиксированная плата площадки за размещение объявления.</p>
+            <p class="field-error" id="a-listingFee-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-marketplaceFeePercent">Комиссия площадки (%)</label>
+            <input type="number" id="a-marketplaceFeePercent" name="a-marketplaceFeePercent" step="0.1" inputmode="decimal" autocomplete="off" value="6.5" aria-describedby="a-marketplaceFeePercent-hint a-marketplaceFeePercent-error">
+            <p class="field-hint" id="a-marketplaceFeePercent-hint">Процент, который площадка удерживает с суммы продажи (например, транзакционная комиссия Etsy).</p>
+            <p class="field-error" id="a-marketplaceFeePercent-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-paymentProcessingPercent">Комиссия платёжной системы (%)</label>
+            <input type="number" id="a-paymentProcessingPercent" name="a-paymentProcessingPercent" step="0.1" inputmode="decimal" autocomplete="off" value="3" aria-describedby="a-paymentProcessingPercent-hint a-paymentProcessingPercent-error">
+            <p class="field-hint" id="a-paymentProcessingPercent-hint">Процент, который платёжная система удерживает за обработку платежа.</p>
+            <p class="field-error" id="a-paymentProcessingPercent-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-paymentProcessingFixed">Фиксированная комиссия платёжной системы ($)</label>
+            <input type="number" id="a-paymentProcessingFixed" name="a-paymentProcessingFixed" step="0.01" inputmode="decimal" autocomplete="off" value="0.25" aria-describedby="a-paymentProcessingFixed-hint a-paymentProcessingFixed-error">
+            <p class="field-hint" id="a-paymentProcessingFixed-hint">Фиксированная часть комиссии платёжной системы за одну транзакцию.</p>
+            <p class="field-error" id="a-paymentProcessingFixed-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="a-adPercent">Расходы на рекламу (%)</label>
+            <input type="number" id="a-adPercent" name="a-adPercent" step="0.1" inputmode="decimal" autocomplete="off" value="0" aria-describedby="a-adPercent-hint a-adPercent-error">
+            <p class="field-hint" id="a-adPercent-hint">Необязательные расходы на продвижение объявления, например Etsy Ads.</p>
+            <p class="field-error" id="a-adPercent-error"></p>
+          </div>
+
+        </div>
+      </fieldset>
+
+      <fieldset class="scenario">
+        <legend>Сценарий B</legend>
+        <div class="field-grid">
+
+          <div class="field">
+            <label for="b-listingPrice">Цена листинга ($)</label>
+            <input type="number" id="b-listingPrice" name="b-listingPrice" step="0.01" inputmode="decimal" autocomplete="off" value="32.00" aria-describedby="b-listingPrice-hint b-listingPrice-error">
+            <p class="field-hint" id="b-listingPrice-hint">Цена товара до применения скидки.</p>
+            <p class="field-error" id="b-listingPrice-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-discountPercent">Скидка (%)</label>
+            <input type="number" id="b-discountPercent" name="b-discountPercent" step="0.1" inputmode="decimal" autocomplete="off" value="10" aria-describedby="b-discountPercent-hint b-discountPercent-error">
+            <p class="field-hint" id="b-discountPercent-hint">Процент скидки от цены листинга, если она применяется.</p>
+            <p class="field-error" id="b-discountPercent-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-productCost">Себестоимость товара ($)</label>
+            <input type="number" id="b-productCost" name="b-productCost" step="0.01" inputmode="decimal" autocomplete="off" value="9.50" aria-describedby="b-productCost-hint b-productCost-error">
+            <p class="field-hint" id="b-productCost-hint">Стоимость бланка (например, Comfort Colors 1717) и печати.</p>
+            <p class="field-error" id="b-productCost-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-sellerShipping">Доставка за счёт продавца ($)</label>
+            <input type="number" id="b-sellerShipping" name="b-sellerShipping" step="0.01" inputmode="decimal" autocomplete="off" value="4.50" aria-describedby="b-sellerShipping-hint b-sellerShipping-error">
+            <p class="field-hint" id="b-sellerShipping-hint">Сумма, которую продавец платит за пересылку товара.</p>
+            <p class="field-error" id="b-sellerShipping-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-buyerShipping">Доставка за счёт покупателя ($)</label>
+            <input type="number" id="b-buyerShipping" name="b-buyerShipping" step="0.01" inputmode="decimal" autocomplete="off" value="0.00" aria-describedby="b-buyerShipping-hint b-buyerShipping-error">
+            <p class="field-hint" id="b-buyerShipping-hint">Сумма, которую покупатель платит за доставку отдельно от цены товара.</p>
+            <p class="field-error" id="b-buyerShipping-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-listingFee">Плата за листинг ($)</label>
+            <input type="number" id="b-listingFee" name="b-listingFee" step="0.01" inputmode="decimal" autocomplete="off" value="0.20" aria-describedby="b-listingFee-hint b-listingFee-error">
+            <p class="field-hint" id="b-listingFee-hint">Фиксированная плата площадки за размещение объявления.</p>
+            <p class="field-error" id="b-listingFee-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-marketplaceFeePercent">Комиссия площадки (%)</label>
+            <input type="number" id="b-marketplaceFeePercent" name="b-marketplaceFeePercent" step="0.1" inputmode="decimal" autocomplete="off" value="6.5" aria-describedby="b-marketplaceFeePercent-hint b-marketplaceFeePercent-error">
+            <p class="field-hint" id="b-marketplaceFeePercent-hint">Процент, который площадка удерживает с суммы продажи (например, транзакционная комиссия Etsy).</p>
+            <p class="field-error" id="b-marketplaceFeePercent-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-paymentProcessingPercent">Комиссия платёжной системы (%)</label>
+            <input type="number" id="b-paymentProcessingPercent" name="b-paymentProcessingPercent" step="0.1" inputmode="decimal" autocomplete="off" value="3" aria-describedby="b-paymentProcessingPercent-hint b-paymentProcessingPercent-error">
+            <p class="field-hint" id="b-paymentProcessingPercent-hint">Процент, который платёжная система удерживает за обработку платежа.</p>
+            <p class="field-error" id="b-paymentProcessingPercent-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-paymentProcessingFixed">Фиксированная комиссия платёжной системы ($)</label>
+            <input type="number" id="b-paymentProcessingFixed" name="b-paymentProcessingFixed" step="0.01" inputmode="decimal" autocomplete="off" value="0.25" aria-describedby="b-paymentProcessingFixed-hint b-paymentProcessingFixed-error">
+            <p class="field-hint" id="b-paymentProcessingFixed-hint">Фиксированная часть комиссии платёжной системы за одну транзакцию.</p>
+            <p class="field-error" id="b-paymentProcessingFixed-error"></p>
+          </div>
+
+          <div class="field">
+            <label for="b-adPercent">Расходы на рекламу (%)</label>
+            <input type="number" id="b-adPercent" name="b-adPercent" step="0.1" inputmode="decimal" autocomplete="off" value="8" aria-describedby="b-adPercent-hint b-adPercent-error">
+            <p class="field-hint" id="b-adPercent-hint">Необязательные расходы на продвижение объявления, например Etsy Ads.</p>
+            <p class="field-error" id="b-adPercent-error"></p>
+          </div>
+
+        </div>
+      </fieldset>
+
+    </div>
+
+    <div class="actions">
+      <button type="submit" id="calculate-btn" class="btn btn-primary">Рассчитать</button>
+      <button type="button" id="reset-btn" class="btn btn-secondary">Сбросить к примеру</button>
+    </div>
+
+    <div id="form-error-summary" class="error-summary" role="alert" aria-live="assertive" tabindex="-1" hidden>
+      <h2>Исправьте следующие ошибки</h2>
+      <ul id="form-error-list"></ul>
+    </div>
+  </form>
+
+  <section class="results" aria-label="Результаты расчёта">
+    <h2>Результаты</h2>
+
+    <div class="results-grid">
+
+      <article class="result-card" aria-labelledby="result-a-heading">
+        <h3 id="result-a-heading">Сценарий A</h3>
+        <dl class="result-list" aria-live="polite">
+          <div class="result-row"><dt>Итоговая цена после скидки</dt><dd id="a-out-finalPrice" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Валовая выручка</dt><dd id="a-out-grossRevenue" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Комиссия площадки</dt><dd id="a-out-marketplaceFee" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Комиссия платёжной системы</dt><dd id="a-out-paymentFee" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Расходы на рекламу</dt><dd id="a-out-adCost" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Все комиссии и сборы</dt><dd id="a-out-totalFees" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Все затраты</dt><dd id="a-out-totalCosts" class="result-value">—</dd></div>
+          <div class="result-row result-row-emphasis"><dt>Чистая прибыль</dt><dd id="a-out-netProfit" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Маржа прибыли</dt><dd id="a-out-profitMargin" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Цена безубыточности (листинг)</dt><dd id="a-out-breakEven" class="result-value">—</dd></div>
+        </dl>
+      </article>
+
+      <article class="result-card" aria-labelledby="result-b-heading">
+        <h3 id="result-b-heading">Сценарий B</h3>
+        <dl class="result-list" aria-live="polite">
+          <div class="result-row"><dt>Итоговая цена после скидки</dt><dd id="b-out-finalPrice" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Валовая выручка</dt><dd id="b-out-grossRevenue" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Комиссия площадки</dt><dd id="b-out-marketplaceFee" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Комиссия платёжной системы</dt><dd id="b-out-paymentFee" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Расходы на рекламу</dt><dd id="b-out-adCost" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Все комиссии и сборы</dt><dd id="b-out-totalFees" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Все затраты</dt><dd id="b-out-totalCosts" class="result-value">—</dd></div>
+          <div class="result-row result-row-emphasis"><dt>Чистая прибыль</dt><dd id="b-out-netProfit" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Маржа прибыли</dt><dd id="b-out-profitMargin" class="result-value">—</dd></div>
+          <div class="result-row"><dt>Цена безубыточности (листинг)</dt><dd id="b-out-breakEven" class="result-value">—</dd></div>
+        </dl>
+      </article>
+
+    </div>
+
+    <section class="comparison" aria-labelledby="comparison-heading">
+      <h3 id="comparison-heading">Сравнение сценариев</h3>
+      <p id="comparison-summary" aria-live="polite">—</p>
+    </section>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <p>POD Profit Lab — учебный проект. Не является финансовой консультацией.</p>
+</footer>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

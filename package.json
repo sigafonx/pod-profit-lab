@@ -5,7 +5,8 @@
   "type": "module",
   "description": "Static Etsy print-on-demand profitability estimator, built around Comfort Colors 1717 products.",
   "scripts": {
+    "start": "python -m http.server 4173",
     "test": "node --test \"tests/**/*.test.js\"",
-    "check": "node --check js/calculations.js && node --check tests/calculations.test.js"
+    "check": "node --check js/calculations.js && node --check js/validation.js && node --check js/app.js && node --check tests/calculations.test.js"
   }
 }
