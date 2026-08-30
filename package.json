@@ -1,0 +1,11 @@
+{
+  "name": "pod-profit-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Static Etsy print-on-demand profitability estimator, built around Comfort Colors 1717 products.",
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\"",
+    "check": "node --check js/calculations.js && node --check tests/calculations.test.js"
+  }
+}
