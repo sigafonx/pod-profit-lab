@@ -168,3 +168,163 @@ test('input objects are not mutated', () => {
   assert.deepStrictEqual(scenarioA, snapshotA);
   assert.deepStrictEqual(scenarioB, snapshotB);
 });
+
+test('percentage fees summing to exactly 100% are reported as unreachable', () => {
+  const result = calculateScenario(
+    base({ listingPrice: 100, marketplaceFeePercent: 60, paymentProcessingPercent: 40 })
+  );
+
+  assert.strictEqual(result.breakEvenStatus, 'fees_exceed_revenue');
+  assert.strictEqual(result.breakEvenRevenue, null);
+  assert.strictEqual(result.breakEvenListingPrice, null);
+  assert.ok(Number.isFinite(result.netProfit));
+});
+
+test('percentage fees summing to 100% through floating-point drift are still unreachable', () => {
+  // 10.1 + 20.2 + 69.7 sums to 0.9999999999999999, not exactly 1.
+  const result = calculateScenario(
+    base({
+      listingPrice: 100,
+      marketplaceFeePercent: 10.1,
+      paymentProcessingPercent: 20.2,
+      adPercent: 69.7,
+    })
+  );
+
+  assert.strictEqual(result.breakEvenStatus, 'fees_exceed_revenue');
+  assert.strictEqual(result.breakEvenRevenue, null);
+});
+
+test('adPercent is optional and counts as 0 when it is not set', () => {
+  const inputs = base({ listingPrice: 100, productCost: 10 });
+  delete inputs.adPercent;
+
+  const result = calculateScenario(inputs);
+
+  assert.strictEqual(result.adCost, 0);
+  assert.strictEqual(result.netProfit, 90);
+  assert.strictEqual(result.breakEvenStatus, 'available');
+  assertClose(result.breakEvenListingPrice, 10);
+});
+
+test('a null or non-object input is rejected', () => {
+  assert.throws(() => calculateScenario(null), TypeError);
+  assert.throws(() => calculateScenario(undefined), TypeError);
+  assert.throws(() => calculateScenario('not an object'), TypeError);
+  assert.throws(() => calculateScenario(42), TypeError);
+});
+
+test('seller-paid shipping is a cost, never revenue, and is counted exactly once', () => {
+  const withoutShipping = calculateScenario(
+    base({ listingPrice: 50, productCost: 10, marketplaceFeePercent: 10 })
+  );
+  const withShipping = calculateScenario(
+    base({ listingPrice: 50, productCost: 10, sellerShipping: 4, marketplaceFeePercent: 10 })
+  );
+
+  // Seller shipping must not inflate revenue.
+  assert.strictEqual(withShipping.grossRevenue, withoutShipping.grossRevenue);
+  // It must land in total costs exactly once.
+  assertClose(withShipping.totalCosts - withoutShipping.totalCosts, 4);
+  assertClose(withShipping.netProfit - withoutShipping.netProfit, -4);
+  // And it must raise break-even revenue by sellerShipping / (1 - percentSum).
+  assertClose(withShipping.breakEvenRevenue - withoutShipping.breakEvenRevenue, 4 / 0.9);
+});
+
+test('advertising percentage raises the break-even price through percentSum', () => {
+  const withoutAds = calculateScenario(base({ listingPrice: 50, productCost: 9 }));
+  const withAds = calculateScenario(base({ listingPrice: 50, productCost: 9, adPercent: 10 }));
+
+  assertClose(withoutAds.breakEvenRevenue, 9);
+  assertClose(withAds.breakEvenRevenue, 10);
+  assert.ok(withAds.breakEvenListingPrice > withoutAds.breakEvenListingPrice);
+});
+
+test('margin difference is reported alongside the net profit difference', () => {
+  const scenarioA = base({ listingPrice: 100, productCost: 40 });
+  const scenarioB = base({ listingPrice: 50, productCost: 10 });
+  const result = compareScenarios(scenarioA, scenarioB);
+
+  assertClose(result.scenarioA.profitMargin, 60);
+  assertClose(result.scenarioB.profitMargin, 80);
+  assertClose(result.marginDifference, -20);
+  assert.strictEqual(result.higherNetProfitScenario, 'A');
+});
+
+test('margin difference is non-zero even when net profits tie', () => {
+  const scenarioA = base({ listingPrice: 100, productCost: 60 });
+  const scenarioB = base({ listingPrice: 50, productCost: 10 });
+  const result = compareScenarios(scenarioA, scenarioB);
+
+  assert.strictEqual(result.netProfitDifference, 0);
+  assert.strictEqual(result.higherNetProfitScenario, 'tie');
+  assertClose(result.marginDifference, 40 - 80);
+});
+
+test('a break-even price below zero is an explicit state, not a negative price', () => {
+  // Buyer-paid shipping alone already covers every cost.
+  const result = calculateScenario(base({ listingPrice: 20, buyerShipping: 5, productCost: 1 }));
+
+  assert.strictEqual(result.breakEvenStatus, 'profitable_at_any_price');
+  assert.strictEqual(result.breakEvenRevenue, null);
+  assert.strictEqual(result.breakEvenFinalPrice, null);
+  assert.strictEqual(result.breakEvenListingPrice, null);
+  assert.ok(result.netProfit > 0);
+});
+
+test('a break-even price of exactly zero is still reported as an available price', () => {
+  const result = calculateScenario(base({ listingPrice: 20, buyerShipping: 5, productCost: 5 }));
+
+  assert.strictEqual(result.breakEvenStatus, 'available');
+  assert.strictEqual(result.breakEvenFinalPrice, 0);
+  assert.strictEqual(result.breakEvenListingPrice, 0);
+});
+
+test('extreme but finite inputs never yield NaN or Infinity results', () => {
+  // Individually finite, but their product/sum overflows to Infinity and then NaN.
+  assert.throws(
+    () => calculateScenario(base({ listingPrice: 1e308, buyerShipping: 1e308 })),
+    RangeError
+  );
+
+  // A large-but-safe magnitude must still compute finite results.
+  const result = calculateScenario(base({ listingPrice: 1e6, productCost: 1e5, marketplaceFeePercent: 10 }));
+  for (const value of [
+    result.finalPrice,
+    result.grossRevenue,
+    result.marketplaceFee,
+    result.totalFees,
+    result.totalCosts,
+    result.netProfit,
+    result.profitMargin,
+    result.breakEvenListingPrice,
+  ]) {
+    assert.ok(Number.isFinite(value));
+  }
+});
+
+test('the calculation module returns unrounded values; rounding belongs to presentation', () => {
+  const result = calculateScenario(
+    base({
+      listingPrice: 28,
+      buyerShipping: 4.5,
+      productCost: 9.5,
+      listingFee: 0.2,
+      marketplaceFeePercent: 6.5,
+      paymentProcessingPercent: 3,
+      paymentProcessingFixed: 0.25,
+    })
+  );
+
+  // Full precision is preserved: the values carry more than two decimals, so a round-to-cents
+  // inside the module would be visible here. Compared with a tight tolerance because binary
+  // floating point makes 32.5 * 0.065 land on 2.1125000000000003, not exactly 2.1125.
+  assertClose(result.marketplaceFee, 2.1125, 1e-12);
+  assertClose(result.totalFees, 3.5375, 1e-12);
+  assertClose(result.netProfit, 19.4625, 1e-12);
+
+  // Explicitly NOT the cent-rounded values a presentation layer would show.
+  assert.notStrictEqual(result.marketplaceFee, 2.11);
+  assert.notStrictEqual(result.totalFees, 3.54);
+  assert.notStrictEqual(result.netProfit, 19.46);
+});

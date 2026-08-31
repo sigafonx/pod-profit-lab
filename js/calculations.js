@@ -8,7 +8,31 @@ const REQUIRED_NUMERIC_FIELDS = [
   'marketplaceFeePercent',
   'paymentProcessingPercent',
   'paymentProcessingFixed',
-  'adPercent',
+];
+
+// plan.md section 2 lists adPercent as optional and defines adCost as 0 when it is not set.
+const OPTIONAL_NUMERIC_FIELDS = ['adPercent'];
+
+// Percentage inputs are decimals, so an exact `=== 1` comparison is unreliable: 10.1 + 20.2 + 69.7
+// sums to 0.9999999999999999. Anything within this tolerance of 100% counts as consuming all revenue.
+const PERCENT_SUM_TOLERANCE = 1e-9;
+
+const NUMERIC_RESULT_FIELDS = [
+  'finalPrice',
+  'grossRevenue',
+  'marketplaceFee',
+  'paymentFee',
+  'adCost',
+  'totalFees',
+  'totalCosts',
+  'netProfit',
+  'profitMargin',
+];
+
+const NULLABLE_RESULT_FIELDS = [
+  'breakEvenRevenue',
+  'breakEvenFinalPrice',
+  'breakEvenListingPrice',
 ];
 
 const NON_NEGATIVE_FIELDS = [
@@ -39,6 +63,16 @@ function validateInputs(inputs) {
     }
   }
 
+  for (const field of OPTIONAL_NUMERIC_FIELDS) {
+    const value = inputs[field];
+    if (value === undefined || value === null) {
+      continue;
+    }
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new TypeError(`"${field}" must be a finite number when it is set.`);
+    }
+  }
+
   for (const field of NON_NEGATIVE_FIELDS) {
     if (inputs[field] < 0) {
       throw new RangeError(`"${field}" must not be negative.`);
@@ -46,8 +80,29 @@ function validateInputs(inputs) {
   }
 
   for (const field of PERCENT_FIELDS) {
+    if (inputs[field] === undefined || inputs[field] === null) {
+      continue;
+    }
     if (inputs[field] < 0 || inputs[field] > 100) {
       throw new RangeError(`"${field}" must be between 0 and 100.`);
+    }
+  }
+}
+
+/**
+ * Guards the contract that no NaN/Infinity ever leaves this module: finite inputs can still
+ * overflow to Infinity (and then NaN via Infinity * 0) at extreme magnitudes.
+ */
+function assertFiniteResults(result) {
+  for (const field of NUMERIC_RESULT_FIELDS) {
+    if (!Number.isFinite(result[field])) {
+      throw new RangeError(`Calculated "${field}" is not a finite number; inputs are too large.`);
+    }
+  }
+
+  for (const field of NULLABLE_RESULT_FIELDS) {
+    if (result[field] !== null && !Number.isFinite(result[field])) {
+      throw new RangeError(`Calculated "${field}" is not a finite number; inputs are too large.`);
     }
   }
 }
@@ -69,8 +124,10 @@ export function calculateScenario(inputs) {
     marketplaceFeePercent,
     paymentProcessingPercent,
     paymentProcessingFixed,
-    adPercent,
   } = inputs;
+
+  // Optional per plan.md section 2: an unset advertising percentage contributes 0.
+  const adPercent = inputs.adPercent ?? 0;
 
   const finalPrice = listingPrice * (1 - discountPercent / 100);
   const grossRevenue = finalPrice + buyerShipping;
@@ -91,20 +148,29 @@ export function calculateScenario(inputs) {
   let breakEvenFinalPrice = null;
   let breakEvenListingPrice = null;
 
-  if (percentSum >= 1) {
+  if (percentSum >= 1 - PERCENT_SUM_TOLERANCE) {
     // Percentage fees alone would consume all revenue; no price makes this profitable.
     breakEvenStatus = 'fees_exceed_revenue';
   } else if (discountPercent >= 100) {
     // Final price is always 0 regardless of listing price, so listing price can't reach break-even.
     breakEvenStatus = 'full_discount';
   } else {
-    breakEvenRevenue = fixedCosts / (1 - percentSum);
-    breakEvenFinalPrice = breakEvenRevenue - buyerShipping;
-    breakEvenListingPrice = breakEvenFinalPrice / (1 - discountPercent / 100);
-    breakEvenStatus = 'available';
+    const revenueAtBreakEven = fixedCosts / (1 - percentSum);
+    const finalPriceAtBreakEven = revenueAtBreakEven - buyerShipping;
+
+    if (finalPriceAtBreakEven < 0) {
+      // Buyer-paid shipping alone already covers every cost, so any listing price >= 0 clears
+      // break-even. Reporting the negative algebraic root as a price would be misleading.
+      breakEvenStatus = 'profitable_at_any_price';
+    } else {
+      breakEvenRevenue = revenueAtBreakEven;
+      breakEvenFinalPrice = finalPriceAtBreakEven;
+      breakEvenListingPrice = finalPriceAtBreakEven / (1 - discountPercent / 100);
+      breakEvenStatus = 'available';
+    }
   }
 
-  return {
+  const result = {
     finalPrice,
     grossRevenue,
     marketplaceFee,
@@ -119,6 +185,10 @@ export function calculateScenario(inputs) {
     breakEvenListingPrice,
     breakEvenStatus,
   };
+
+  assertFiniteResults(result);
+
+  return result;
 }
 
 /**

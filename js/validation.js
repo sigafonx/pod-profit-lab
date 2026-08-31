@@ -20,6 +20,9 @@ export const MONETARY_FIELDS = [
   'paymentProcessingFixed',
 ];
 
+// plan.md section 2 marks adPercent optional; an empty field counts as 0, not as an error.
+export const OPTIONAL_FIELDS = ['adPercent'];
+
 export const PERCENT_FIELDS = [
   'discountPercent',
   'marketplaceFeePercent',
@@ -39,6 +42,8 @@ const BREAK_EVEN_MESSAGES = {
     'Цена безубыточности недостижима: суммарные процентные комиссии равны или превышают 100% выручки.',
   full_discount:
     'Цена безубыточности недостижима: при скидке 100% цена листинга не влияет на выручку.',
+  profitable_at_any_price:
+    'Безубыточность достигается при любой цене листинга: доставка за счёт покупателя уже покрывает все расходы.',
 };
 
 export function parseNumericInput(rawValue) {
@@ -54,6 +59,9 @@ export function parseNumericInput(rawValue) {
 
 export function validateField(fieldName, rawValue) {
   if (rawValue === undefined || rawValue === null || String(rawValue).trim() === '') {
+    if (OPTIONAL_FIELDS.includes(fieldName)) {
+      return { value: 0, error: null };
+    }
     return { value: null, error: VALIDATION_MESSAGES.required };
   }
 
