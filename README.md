@@ -6,7 +6,7 @@ Calculations are estimates only — default fee values are not guaranteed to ref
 
 ## Status
 
-Repository preparation in progress. See [plan.md](plan.md) for the full implementation plan and [CLAUDE.md](CLAUDE.md) for project rules.
+Published and live on GitHub Pages. See [plan.md](plan.md) for the full implementation plan and [CLAUDE.md](CLAUDE.md) for project rules.
 
 ## Local development
 
@@ -26,4 +26,6 @@ node --test tests/
 
 ## Live site
 
-Will be published via GitHub Pages from the `main` branch root once Stage 7 is complete. Link to be added here.
+https://sigafonx.github.io/pod-profit-lab/
+
+Published via GitHub Pages from the `main` branch root.
