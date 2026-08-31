@@ -21,7 +21,7 @@ Then open the printed local URL in a browser.
 ## Tests
 
 ```bash
-node --test tests/
+npm test
 ```
 
 ## Live site
